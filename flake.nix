@@ -1,38 +1,29 @@
 {
-  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-  outputs = { self, nixpkgs }:
-    let
-      pkgs = import nixpkgs {
-        system = "x86_64-linux";
-        overlays = [
-          (final: prev: {
-            nix = prev.nix.overrideAttrs (old: {
-              patches = (old.patches or [ ]) ++ [
-                ./crates/ref-impl-parser/reference_to_json/patch/combine-string-token.patch
-              ];
-            });
-          })
-        ];
-      };
-    in
-    {
-      devShells.x86_64-linux.default = pkgs.mkShell {
-        buildInputs = with pkgs; [
-          # Rust dev
-          rustc
-          cargo
-          rust-analyzer
-          rustfmt
-          clippy
+  description = "A flake for this submodule, providing a basic development shell.";
 
-          # C/C++ dev
-          nix
-          nix.dev
-          boost
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
 
-          # Useful for viewing JSON AST
-          jq
-        ];
-      };
-    };
+  outputs = { self, nixpkgs, flake-utils, ... }@inputs:
+    flake-utils.lib.eachDefaultSystem (system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+      in
+      {
+        devShells.default = pkgs.mkShell {
+          packages = with pkgs; [
+            bash
+            git
+            shellcheck # Add shellcheck for shell script linting
+            # Add any other common tools needed for your submodules here
+          ];
+
+          shellHook = ''
+            echo "Welcome to the development shell of this submodule!"
+          '';
+        };
+      }
+    );
 }
